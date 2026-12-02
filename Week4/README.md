@@ -1,65 +1,76 @@
-﻿# Student Management System - WPF MVVM
+# Laporan Student Registration App dengan WPF
 
-Tugas studi kasus membuat aplikasi manajemen data mahasiswa menggunakan WPF dengan pola MVVM, Data Binding, dan ADO.NET.
+## 1. Tujuan
 
-## Teknologi
-- .NET 8, C#, WPF (XAML)
-- MVVM Pattern
-- ADO.NET + Microsoft.Data.SqlClient
-- SQL Server LocalDB
+Membuat aplikasi desktop sederhana untuk pendaftaran mahasiswa menggunakan WPF, sesuai dengan panduan pada `implementation plan.md`. Aplikasi ini melatih penggunaan XAML, kontrol dasar, event Click, dan penghubungan UI dengan kode C#.
 
-## Struktur File
-```
-student_management_system_wps/
-├── Student.cs           # Model mahasiswa (INotifyPropertyChanged)
-├── StudentRepository.cs # Akses database ADO.NET (CRUD + Search)
-├── RelayCommand.cs      # Implementasi ICommand
-├── StudentViewModel.cs  # ViewModel (ObservableCollection, Command, Statistik)
-├── MainWindow.xaml      # UI (Header, Form, Info Panel, Search, DataGrid)
-└── MainWindow.xaml.cs   # DataContext = new StudentViewModel()
-```
-
-## Setup Database
-
-Jalankan script SQL berikut di SQL Server LocalDB:
-
-```sql
-CREATE DATABASE StudentDB;
-GO
-USE StudentDB;
-GO
-CREATE TABLE Students (
-    Id      INT IDENTITY(1,1) PRIMARY KEY,
-    NIM     VARCHAR(20) NOT NULL,
-    Nama    VARCHAR(100) NOT NULL,
-    Jurusan VARCHAR(100) NOT NULL,
-    Gender  VARCHAR(20) NOT NULL,
-    Email   VARCHAR(100)
-);
-INSERT INTO Students (NIM, Nama, Jurusan, Gender, Email) VALUES
-('23001','Budi Santoso','Informatika','Laki-laki','budi@gmail.com'),
-('23002','Siti Aminah','Sistem Informasi','Perempuan','siti@gmail.com'),
-('23003','Andi Wijaya','Informatika','Laki-laki','andi@gmail.com'),
-('23004','Rina Sari','Sistem Informasi','Perempuan','rina@gmail.com');
-```
-
-## Cara Menjalankan
+## 2. Struktur Project
 
 ```
-dotnet run
+StudentRegistrationApp
+├── StudentRegistrationApp.csproj
+├── App.xaml / App.xaml.cs          -> konfigurasi aplikasi
+└── MainWindow.xaml / .xaml.cs      -> desain UI dan logic window
 ```
 
-Pastikan SQL Server LocalDB sudah berjalan dan database `StudentDB` sudah dibuat.
+## 3. Implementasi
 
-## Fitur
-- Tambah, ubah, hapus data mahasiswa (CRUD)
-- Pencarian berdasarkan NIM, Nama, atau Jurusan
-- Statistik otomatis (total, per jurusan, per gender)
-- Pilih baris di tabel untuk edit/hapus
+### Tampilan (MainWindow.xaml)
+Layar dibagi menjadi dua kolom dengan `Grid`:
 
-## Penjelasan Singkat (Cara Kerja)
-Aplikasi ini memakai pola MVVM biar kodenya rapi dan terpisah:
-1. **View**: Tampilannya dibikin pakai XAML (MainWindow.xaml). Semua form dan tombol di-binding (nyambung otomatis) ke ViewModel.
-2. **ViewModel**: Di StudentViewModel.cs berisi logika aplikasi. Kalau tombol diklik (misal Simpan/Hapus), dia bakal manggil RelayCommand buat jalanin perintahnya ke Repository.
-3. **Repository**: StudentRepository.cs ini yang ngurusin database. Dia ngirim query SQL (INSERT, UPDATE, DELETE, SELECT) ke SQL Server pakai ADO.NET.
-4. **Model**: Student.cs cuma buat kerangka nyimpen data mahasiswa aja (Id, NIM, Nama, dll).
+- **Kiri (Form):** `TextBox` (NIM, Nama), `ComboBox` (Program Studi), `RadioButton` (Jenis Kelamin), `Button` (Simpan, Reset).
+- **Kanan (Data):** `ListBox` untuk menampilkan data mahasiswa dan `Button` Hapus.
+
+### Logic (MainWindow.xaml.cs)
+
+| Event | Fungsi |
+|-------|--------|
+| `BtnSimpan_Click` | Memvalidasi input, lalu menambahkan data ke `ListBox` dan menampilkan pesan berhasil |
+| `BtnReset_Click` | Mengosongkan semua field dan memfokuskan kursor ke NIM |
+| `BtnHapus_Click` | Menghapus item yang dipilih di `ListBox` |
+
+### Validasi
+Tombol Simpan akan menolak input jika:
+1. NIM kosong
+2. Nama kosong
+3. Program studi belum dipilih
+4. Jenis kelamin belum dipilih
+
+### Operasi CRUD yang tersedia
+- **Create:** tombol Simpan
+- **Read:** `ListBox` data mahasiswa
+- **Delete:** tombol Hapus
+
+## 4. Skenario Pengujian
+1. Tampilan Default
+![img_alt](./img/default.png)
+
+2. NIM Kosong
+![img_alt](./img/NoNIM.png)
+
+3. Nama Kosong
+![img_alt](./img/NoNama.png)
+
+4. Prodi Kosong
+![img_alt](./img/NoProgramStudi.png)
+
+5. Gender Kosong
+![img_alt](./img/NoJenisKelamin.png)
+
+6. Input Data
+![img_alt](./img/TambahData.png)
+
+7. Reset
+![img_alt](./img/Reset_TampilData.png)
+
+8. Hapus Data
+![img_alt](./img/HapusData.png)
+
+## 5. Cara Menjalankan
+
+1. Buka directory `StudentRegistrationApp` di powershell  
+2. Jalankan `dotnet run`
+
+## 6. Kesimpulan
+
+Aplikasi berhasil mengimplementasikan alur **Design UI → XAML → Event → C# → Validation → CRUD** pada tingkat dasar, dan siap dikembangkan ke fitur lanjutan maupun tema tugas lain.
