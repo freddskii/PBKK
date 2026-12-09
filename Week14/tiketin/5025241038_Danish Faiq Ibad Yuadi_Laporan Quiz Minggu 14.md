@@ -1,19 +1,13 @@
-<!--
-  CATATAN SEBELUM DIKUMPULKAN (hapus blok ini setelah dicek):
-  - Bagian bertanda "(cek)" diisi/disesuaikan dengan aplikasi yang sebenarnya.
-  - Hapus bagian fitur/dokumentasi yang ternyata tidak ada di aplikasi.
-  - Ganti setiap baris "Sisipkan screenshot" dengan gambar (drag gambar ke editor README di GitHub).
--->
+# TIKETIN - Online Ticket Booking & Management System
 
-# TIKETIN — Online Ticket Booking & Management System
-
-Quiz — Pemrograman Berbasis Kerangka Kerja (PBKK) 2026
+Quiz (Minggu 14) -  Pemrograman Berbasis Kerangka Kerja (PBKK) 2026
 
 ## Identitas
 
 | NRP        | Nama                   |
 |------------|------------------------|
 | 5025241038 | Danish Faiq Ibad Yuadi |
+| 5025241100 | Liem, Alfred Haryanto |
 
 ## Tentang Aplikasi
 
@@ -79,14 +73,14 @@ tiketin/
 
 # Dokumentasi Penggunaan
 
-## Akun Demo *(cek)*
+## Akun Demo
 
 | Role            | Email | Password |
 |-----------------|-------|----------|
-| Super Admin     |       |          |
-| Event Organizer |       |          |
-| Ticket Officer  |       |          |
-| Customer        |       |          |
+| Super Admin     | admin@tiketin.test       | password123          |
+| Event Organizer | organizer@tiketin.test       | password123         |
+| Ticket Officer  | officer@tiketin.test       | password123         |
+| Customer        | customer@tiketin.test       | password123         |
 
 ------------------------------------------------------------------------
 
@@ -95,7 +89,7 @@ tiketin/
 Halaman utama menampilkan pencarian acara, kategori, acara mendatang, dan
 acara terbaru.
 
-<!-- Sisipkan screenshot: 01-homepage -->
+<img width="1917" height="927" alt="Screenshot 2026-12-09 095316" src="https://github.com/user-attachments/assets/0f80cc91-c2bb-4201-9e4d-648bb1a3e6ac" />
 
 ------------------------------------------------------------------------
 
@@ -104,7 +98,7 @@ acara terbaru.
 Halaman detail menampilkan kategori acara, jadwal, lokasi, deskripsi, serta
 daftar kategori tiket beserta harga, batas pembelian, dan sisa kuota.
 
-<!-- Sisipkan screenshot: 02-detail-acara -->
+<img width="1917" height="927" alt="Screenshot 2026-12-09 095417" src="https://github.com/user-attachments/assets/1455b3a8-8b0a-4517-b6d9-7a3b639457db" />
 
 ------------------------------------------------------------------------
 
@@ -134,7 +128,7 @@ Contoh dengan 2 tiket VIP (subtotal Rp500.000) dan biaya admin Rp5.000:
 | `HEMAT20K`  | Rp20.000                                | Rp485.000 |
 | `TECH2027`  | 20% = Rp100.000 → dibatasi **Rp27.000** | Rp478.000 |
 
-<!-- Sisipkan screenshot: 03-checkout-promo -->
+<img width="1917" height="930" alt="Screenshot 2026-12-09 095633" src="https://github.com/user-attachments/assets/a3f05392-c682-4eec-9d77-189782b97226" />
 
 ------------------------------------------------------------------------
 
@@ -144,7 +138,7 @@ Kode promo tidak membedakan huruf besar dan kecil (`tech2027` sama dengan
 `TECH2027`). Kode yang tidak terdaftar, tidak aktif, di luar masa berlaku, atau
 kuotanya habis akan ditolak dengan pesan kesalahan pada form.
 
-<!-- Sisipkan screenshot: 04-promo-tidak-valid -->
+<img width="1917" height="930" alt="Screenshot 2026-12-09 095714" src="https://github.com/user-attachments/assets/14db15ff-1fde-4116-9938-5663867090e6" />
 
 ------------------------------------------------------------------------
 
@@ -153,52 +147,46 @@ kuotanya habis akan ditolak dengan pesan kesalahan pada form.
 Setelah pemesanan dibuat, halaman detail booking menampilkan kode booking,
 rincian tiket, serta baris **Discount (KODE)** sesuai kode promo yang dipakai.
 
-<!-- Sisipkan screenshot: 05-detail-booking -->
+<img width="1916" height="925" alt="Screenshot 2026-12-09 095749" src="https://github.com/user-attachments/assets/48f9f761-7086-4998-abe2-932ab1a532dc" />
 
 ------------------------------------------------------------------------
 
-## 6. Pembayaran *(cek)*
+## 6. Pembayaran
 
-<!-- Jelaskan alur pembayaran pada aplikasi. -->
+Setelah mengecek detail booking, halaman pembayaran akan ditampilkan untuk menyelesaikan pembayaran dari pihak customer.
 
-<!-- Sisipkan screenshot: 06-pembayaran -->
+<img width="1917" height="927" alt="Screenshot 2026-12-09 095815" src="https://github.com/user-attachments/assets/29d2db9d-8b55-4123-8963-a831d465e49b" />
 
 ------------------------------------------------------------------------
 
-## 7. E-Ticket *(cek)*
+## 7. E-Ticket
 
 Setelah pembayaran berhasil, e-ticket dengan QR Code tersedia di akun customer.
 
-<!-- Sisipkan screenshot: 07-eticket -->
+<img width="1917" height="930" alt="Screenshot 2026-12-09 095859" src="https://github.com/user-attachments/assets/1d91ad8b-f847-4a2a-8fde-51b56e1e0ead" />
 
 ------------------------------------------------------------------------
 
-## 8. Dashboard Admin *(cek)*
+## 8. Dashboard Admin
 
-<!-- Sisipkan screenshot: 08-dashboard-admin -->
-
-------------------------------------------------------------------------
-
-## 9. Kelola Acara dan Tiket *(cek)*
-
-<!-- Sisipkan screenshot: 09-kelola-acara -->
+<img width="1917" height="926" alt="Screenshot 2026-12-09 095944" src="https://github.com/user-attachments/assets/6395d097-e724-4613-9de6-2abe0efabe38" />
 
 ------------------------------------------------------------------------
 
-## 10. Validasi Tiket (Check-in) *(cek)*
+## 9. Kelola Acara dan Tiket
+
+<img width="1917" height="927" alt="Screenshot 2026-12-09 100009" src="https://github.com/user-attachments/assets/41bd88f6-7f4d-451b-8bd1-b1dbb0020119" />
+
+------------------------------------------------------------------------
+
+## 10. Validasi Tiket (Check-in)
 
 Petugas memindai QR Code. Tiket valid berhasil check-in, sedangkan tiket yang
 sudah digunakan ditolak.
 
-<!-- Sisipkan screenshot: 10-scan-berhasil -->
+<img width="1917" height="931" alt="Screenshot 2026-12-09 100522" src="https://github.com/user-attachments/assets/35bc9049-a53f-4031-81f7-a29e2a7c0a42" />
 
-<!-- Sisipkan screenshot: 11-scan-ditolak -->
-
-------------------------------------------------------------------------
-
-## 11. Laporan *(cek)*
-
-<!-- Sisipkan screenshot: 12-laporan -->
+<img width="1917" height="928" alt="Screenshot 2026-12-09 100533" src="https://github.com/user-attachments/assets/c8e94966-10f2-4fff-90bf-9008907cd208" />
 
 ------------------------------------------------------------------------
 
@@ -249,10 +237,8 @@ php spark serve
 
 # Catatan
 
-**Kode promo.** Diskon selalu dihitung ulang di server saat booking dibuat,
-sehingga nilai diskon dari browser tidak dipercaya. Pratinjau tombol **Apply**
-hanya perkiraan. Diskon tidak pernah melebihi subtotal dan tidak memotong biaya
-admin.
+**Kode promo.** Diskon selalu dihitung ulang di server saat booking dibuat.
+Diskon tidak pernah melebihi subtotal dan tidak memotong biaya admin.
 
 **Kuota promo atomik.** Pemakaian kode promo dicatat dalam transaksi yang sama
 dengan pembuatan booking menggunakan
