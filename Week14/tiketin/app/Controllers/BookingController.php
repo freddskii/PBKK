@@ -24,6 +24,7 @@ class BookingController extends BaseController
             'name'     => 'required|min_length[3]|max_length[100]',
             'email'    => 'required|valid_email|max_length[150]',
             'phone'    => 'permit_empty|max_length[30]|regex_match[/^[0-9+\- ]+$/]',
+            'promo_code' => 'permit_empty|max_length[30]|regex_match[/^\s*[A-Za-z0-9]*\s*$/]',
         ];
         $back = redirect()->back()->withInput();
         if (! $this->validate($rules)) {
@@ -34,12 +35,26 @@ class BookingController extends BaseController
         $res = (new BookingService())->create(user_id(), (int) $this->request->getPost('event_id'), $qty, [
             'name' => $this->request->getPost('name'), 'email' => $this->request->getPost('email'),
             'phone' => $this->request->getPost('phone'), 'attendees' => trim((string) $this->request->getPost('attendees')),
-        ]);
+        ], (string) $this->request->getPost('promo_code'));
         if (! $res['ok']) {
-            return $back->with('error', $res['error']);
+            return isset($res['field']) ? $back->with('errors', [$res['field'] => $res['error']]) : $back->with('error', $res['error']);
         }
 
         return redirect()->to('/customer/bookings/' . $res['code'])->with('success', 'Booking created. Please pay within the deadline.');
+    }
+
+    /** JSON preview for the "Apply" button. Informational only: store() re-validates everything on submit. */
+    public function promoPreview()
+    {
+        $svc      = new BookingService();
+        $fee      = (int) config('Tiketin')->adminFee;
+        $subtotal = $svc->previewSubtotal((int) $this->request->getGet('event_id'), (array) $this->request->getGet('qty'));
+        $q        = $svc->quotePromo((string) $this->request->getGet('code'), $subtotal);
+
+        return $this->response->setJSON([
+            'ok' => $q['ok'], 'error' => $q['error'] ?? null, 'code' => $q['ok'] ? $q['promo']['code'] : null,
+            'subtotal' => $subtotal, 'discount' => $q['discount'], 'admin_fee' => $fee, 'total' => $subtotal + $fee - $q['discount'],
+        ]);
     }
 
     public function show(string $code)
@@ -54,6 +69,7 @@ class BookingController extends BaseController
             'items' => $db->query('SELECT bi.*, tc.ticket_name FROM booking_items bi JOIN ticket_categories tc ON tc.id = bi.ticket_category_id WHERE bi.booking_id = ?', [$b['id']])->getResultArray(),
             'payments' => $db->table('payments')->where('booking_id', $b['id'])->orderBy('id', 'DESC')->get()->getResultArray(),
             'methods' => \App\Services\PaymentService::METHODS,
+            'promo' => empty($b['promo_code_id']) ? null : ($db->table('promo_codes')->select('code')->where('id', $b['promo_code_id'])->get()->getRow()->code ?? null),
         ]);
     }
 

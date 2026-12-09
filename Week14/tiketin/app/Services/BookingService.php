@@ -6,7 +6,7 @@ namespace App\Services;
 class BookingService
 {
     /** @param array<int,int> $qty ticket_category_id => quantity */
-    public function create(int $userId, int $eventId, array $qty, array $buyer): array
+    public function create(int $userId, int $eventId, array $qty, array $buyer, string $promoCode = ''): array
     {
         $db  = db_connect();
         $cfg = config('Tiketin');
@@ -46,8 +46,20 @@ class BookingService
             return ['ok' => false, 'error' => 'Select at least one ticket.'];
         }
 
+        // Discount is always recalculated here from the promo code: never taken from the form.
+        $promo    = null;
+        $discount = 0;
+        if (trim($promoCode) !== '') {
+            $q = $this->quotePromo($promoCode, $subtotal);
+            if (! $q['ok']) {
+                return ['ok' => false, 'error' => $q['error'], 'field' => 'promo_code'];
+            }
+            $promo    = $q['promo'];
+            $discount = $q['discount'];
+        }
+
         $fee   = $cfg->adminFee;
-        $total = $subtotal + $fee - 0; // Total = (price x qty) + admin fee - discount
+        $total = $subtotal + $fee - $discount; // Total = (price x qty) + admin fee - discount
         $code  = 'TKT-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 
         $db->transBegin();
@@ -62,11 +74,21 @@ class BookingService
                     return ['ok' => false, 'error' => "{$it['name']} just sold out or not enough stock left."];
                 }
             }
+            if ($promo) {
+                // Atomic promo claim: succeeds only while the code is still usable and its quota is not used up
+                $db->query('UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ? AND is_active = 1 AND (quota IS NULL OR used_count < quota) AND valid_from <= ? AND valid_until >= ?', [$promo['id'], $now, $now]);
+                if ($db->affectedRows() < 1) {
+                    $db->transRollback();
+
+                    return ['ok' => false, 'error' => "Promo code {$promo['code']} has just run out or is no longer valid.", 'field' => 'promo_code'];
+                }
+            }
             $db->table('bookings')->insert([
                 'booking_code' => $code, 'user_id' => $userId, 'event_id' => $eventId,
                 'booker_name' => $buyer['name'], 'booker_email' => $buyer['email'], 'booker_phone' => $buyer['phone'] ?: null,
                 'attendee_names' => $buyer['attendees'] ?: null, 'booking_date' => $now,
-                'subtotal' => $subtotal, 'admin_fee' => $fee, 'discount' => 0, 'total_amount' => $total,
+                'subtotal' => $subtotal, 'admin_fee' => $fee, 'discount' => $discount, 'total_amount' => $total, // discount snapshot
+                'promo_code_id' => $promo ? (int) $promo['id'] : null,
                 'status' => 'Pending', 'expired_at' => date('Y-m-d H:i:s', time() + $cfg->paymentMinutes * 60),
             ]);
             // (look the row up by its unique code: SCOPE_IDENTITY() is unreliable across separate SQL Server batches)
@@ -84,9 +106,64 @@ class BookingService
 
             return ['ok' => false, 'error' => 'Could not create booking, please try again.'];
         }
-        log_activity('booking.create', "Booking {$code} total " . rupiah($total), $userId);
+        log_activity('booking.create', "Booking {$code} total " . rupiah($total) . ($promo ? " (promo {$promo['code']} -" . rupiah($discount) . ')' : ''), $userId);
 
         return ['ok' => true, 'code' => $code];
+    }
+
+    /**
+     * Validate a promo code against a ticket subtotal and compute its discount (server-side only).
+     * The discount never exceeds the subtotal and never touches the admin fee.
+     */
+    public function quotePromo(string $code, int $subtotal): array
+    {
+        $code  = strtoupper(trim($code));
+        $now   = date('Y-m-d H:i:s');
+        $promo = $code === '' ? null : db_connect()->table('promo_codes')->where('code', $code)->get()->getRowArray();
+        if (! $promo) {
+            return ['ok' => false, 'error' => 'Promo code not found.', 'discount' => 0];
+        }
+        if (! (int) $promo['is_active']) {
+            return ['ok' => false, 'error' => "Promo code {$code} is not active.", 'discount' => 0];
+        }
+        if ($now < $promo['valid_from']) {
+            return ['ok' => false, 'error' => "Promo code {$code} is not valid yet.", 'discount' => 0];
+        }
+        if ($now > $promo['valid_until']) {
+            return ['ok' => false, 'error' => "Promo code {$code} has expired.", 'discount' => 0];
+        }
+        if ($promo['quota'] !== null && (int) $promo['used_count'] >= (int) $promo['quota']) {
+            return ['ok' => false, 'error' => "Promo code {$code} has been fully used.", 'discount' => 0];
+        }
+        if ($subtotal < (int) $promo['min_purchase']) {
+            return ['ok' => false, 'error' => "Promo code {$code} needs a minimum purchase of " . rupiah($promo['min_purchase']) . '.', 'discount' => 0];
+        }
+
+        if ($promo['discount_type'] === 'percent') {
+            $discount = (int) floor($subtotal * (float) $promo['discount_value'] / 100);
+            if ($promo['max_discount'] !== null) {
+                $discount = min($discount, (int) $promo['max_discount']);
+            }
+        } else {
+            $discount = (int) $promo['discount_value'];
+        }
+
+        return ['ok' => true, 'promo' => $promo, 'discount' => max(0, min($discount, $subtotal))];
+    }
+
+    /** Ticket subtotal from DB prices (for the promo preview; the real checks happen in create()). */
+    public function previewSubtotal(int $eventId, array $qty): int
+    {
+        $ids = array_keys(array_filter(array_map('intval', $qty), static fn ($q) => $q > 0));
+        if (! $ids) {
+            return 0;
+        }
+        $subtotal = 0;
+        foreach (db_connect()->table('ticket_categories')->where('event_id', $eventId)->whereIn('id', $ids)->get()->getResultArray() as $tc) {
+            $subtotal += (int) $tc['price'] * (int) $qty[$tc['id']];
+        }
+
+        return $subtotal;
     }
 
     /** FR-034: expire Pending bookings past their deadline and release stock. Called lazily + by `php spark tiketin:expire`. */
@@ -117,6 +194,11 @@ class BookingService
             }
             foreach ($db->table('booking_items')->where('booking_id', $bookingId)->get()->getResultArray() as $it) {
                 $db->query('UPDATE ticket_categories SET reserved_qty = reserved_qty - ? WHERE id = ? AND reserved_qty >= ?', [$it['quantity'], $it['ticket_category_id'], $it['quantity']]);
+            }
+            // give the promo usage back together with the stock
+            $promoId = $db->table('bookings')->select('promo_code_id')->where('id', $bookingId)->get()->getRow()->promo_code_id ?? null;
+            if ($promoId) {
+                $db->query('UPDATE promo_codes SET used_count = used_count - 1 WHERE id = ? AND used_count > 0', [(int) $promoId]);
             }
             $db->query("UPDATE payments SET payment_status = 'Expired' WHERE booking_id = ? AND payment_status = 'Pending'", [$bookingId]);
             $db->transCommit();

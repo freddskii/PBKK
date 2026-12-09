@@ -8,7 +8,7 @@
             <?php foreach ($items as $i): ?><tr><td><?= esc($i['ticket_name']) ?> &times; <?= $i['quantity'] ?></td><td class="text-end"><?= rupiah($i['unit_price']) ?> each</td><td class="text-end"><?= rupiah($i['subtotal']) ?></td></tr><?php endforeach ?>
             <tr><td colspan="2">Subtotal</td><td class="text-end"><?= rupiah($b['subtotal']) ?></td></tr>
             <tr><td colspan="2">Admin fee</td><td class="text-end"><?= rupiah($b['admin_fee']) ?></td></tr>
-            <tr><td colspan="2">Discount</td><td class="text-end">- <?= rupiah($b['discount']) ?></td></tr>
+            <tr><td colspan="2">Discount<?= $promo ? ' (' . esc($promo) . ')' : '' ?></td><td class="text-end">- <?= rupiah($b['discount']) ?></td></tr>
             <tr class="fw-bold"><td colspan="2">Total</td><td class="text-end"><?= rupiah($b['total_amount']) ?></td></tr>
         </table>
         <p class="small text-muted mb-0">Booked by <?= esc($b['booker_name']) ?> (<?= esc($b['booker_email']) ?>)</p>

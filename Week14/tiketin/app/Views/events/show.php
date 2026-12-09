@@ -37,7 +37,18 @@
                     <div class="mb-2"><label class="form-label small">E-mail (tickets are sent here)</label><input type="email" class="form-control" name="email" required value="<?= esc(oldv('email')) ?>"></div>
                     <div class="mb-2"><label class="form-label small">Phone</label><input class="form-control" name="phone" value="<?= esc(oldv('phone')) ?>"></div>
                     <div class="mb-3"><label class="form-label small">Attendee names (optional, one per line, in ticket order)</label><textarea class="form-control" name="attendees" rows="2"><?= esc(oldv('attendees')) ?></textarea></div>
-                    <p class="small text-muted mb-1">Estimated subtotal: <strong id="sub">Rp0</strong> + admin fee <?= rupiah(config('Tiketin')->adminFee) ?> (final total is calculated by the server)</p>
+                    <?php $promoErr = ((array) session('errors'))['promo_code'] ?? null; ?>
+                    <div class="mb-3"><label class="form-label small">Promo code (optional)</label>
+                        <div class="input-group"><input class="form-control text-uppercase<?= $promoErr ? ' is-invalid' : '' ?>" name="promo_code" id="promo" maxlength="30" value="<?= esc(oldv('promo_code')) ?>">
+                            <button type="button" class="btn btn-outline-secondary" id="applyPromo">Apply</button></div>
+                        <div class="small mt-1<?= $promoErr ? ' text-danger' : '' ?>" id="promoMsg"><?= esc($promoErr) ?></div></div>
+                    <table class="table table-sm small mb-1" id="summary">
+                        <tr><td>Subtotal</td><td class="text-end" id="sub">Rp0</td></tr>
+                        <tr><td>Discount</td><td class="text-end" id="disc">- Rp0</td></tr>
+                        <tr><td>Admin fee</td><td class="text-end"><?= rupiah(config('Tiketin')->adminFee) ?></td></tr>
+                        <tr class="fw-bold"><td>Total</td><td class="text-end" id="tot">Rp0</td></tr>
+                    </table>
+                    <p class="small text-muted mb-2">Estimate only: the final total and promo code are checked by the server.</p>
                     <button class="btn btn-primary w-100">Book now</button>
                 <?php elseif (! user_role()): ?><a class="btn btn-primary w-100" href="<?= site_url('login') ?>">Log in to book</a>
                 <?php else: ?><p class="small text-muted mb-0">Only customer accounts can book tickets.</p><?php endif ?>
@@ -49,7 +60,27 @@
 <?= $this->section('scripts') ?>
 <script>
 const qs = document.querySelectorAll('.qty'), sub = document.getElementById('sub');
-function calc(){ let t=0; qs.forEach(q=>t+=(+q.value||0)*q.dataset.price); if(sub) sub.textContent='Rp'+t.toLocaleString('id-ID'); }
-qs.forEach(q=>q.addEventListener('input',calc));
+const fee = <?= (int) config('Tiketin')->adminFee ?>, rp = n => 'Rp' + n.toLocaleString('id-ID');
+const promo = document.getElementById('promo'), msg = document.getElementById('promoMsg');
+let disc = 0;
+function calc(){ let t=0; qs.forEach(q=>t+=(+q.value||0)*q.dataset.price); if(!sub) return; const d=Math.min(disc,t);
+  sub.textContent=rp(t); document.getElementById('disc').textContent='- '+rp(d); document.getElementById('tot').textContent=rp(t+fee-d); }
+function resetPromo(){ if(disc){ disc=0; if(msg){ msg.className='small mt-1 text-muted'; msg.textContent='Press Apply to re-check the promo code.'; } } calc(); }
+qs.forEach(q=>q.addEventListener('input',resetPromo));
+if (promo) {
+  promo.addEventListener('input', resetPromo);
+  document.getElementById('applyPromo').addEventListener('click', async () => {
+    const p = new URLSearchParams({code: promo.value, event_id: document.querySelector('[name=event_id]').value});
+    qs.forEach(q => { if (+q.value > 0) p.append(q.name, q.value); });
+    try {
+      const r = await (await fetch('<?= site_url('customer/promo-preview') ?>?' + p, {headers: {'X-Requested-With': 'XMLHttpRequest'}})).json();
+      disc = r.ok ? r.discount : 0;
+      msg.className = 'small mt-1 ' + (r.ok ? 'text-success' : 'text-danger');
+      msg.textContent = r.ok ? r.code + ' applied: - ' + rp(r.discount) : r.error;
+    } catch (e) { disc = 0; msg.className = 'small mt-1 text-danger'; msg.textContent = 'Could not check the promo code right now.'; }
+    calc();
+  });
+}
+calc();
 </script>
 <?= $this->endSection() ?>

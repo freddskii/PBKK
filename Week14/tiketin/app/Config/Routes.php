@@ -32,6 +32,7 @@ $routes->group('customer', ['filter' => 'role:customer'], static function ($rout
     $routes->post('bookings', 'BookingController::store');
     $routes->get('bookings/(:segment)', 'BookingController::show/$1');
     $routes->post('bookings/(:segment)/cancel', 'BookingController::cancel/$1');
+    $routes->get('promo-preview', 'BookingController::promoPreview');           // JSON, informational only
     $routes->post('payments', 'PaymentController::create');
     $routes->get('payments/(:segment)', 'PaymentController::show/$1');
     $routes->post('payments/(:segment)/simulate', 'PaymentController::simulate/$1'); // sandbox "gateway"
