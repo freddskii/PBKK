@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS toko_online;
+USE toko_online;
+
+CREATE TABLE IF NOT EXISTS tb_barang (
+  id_brg INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  nama_brg VARCHAR(120) NOT NULL,
+  keterangan VARCHAR(225) NOT NULL,
+  kategori VARCHAR(60) NOT NULL,
+  harga INT NOT NULL,
+  stok INT(4) NOT NULL,
+  gambar TEXT NOT NULL
+);
